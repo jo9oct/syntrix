@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { GlassCard } from '../../../components/ui/GlassCard';
 import {
   Settings, Users, Shield, ShieldAlert, Activity,
@@ -107,6 +107,17 @@ interface UserRecord {
   createdAt?: string;
 }
 
+interface FeedbackRecord {
+  _id: string;
+  userName?: string;
+  userEmail?: string;
+  userRole: string;
+  category: 'Suggestion' | 'Bug report' | 'Other';
+  message: string;
+  page?: string;
+  createdAt: string;
+}
+
 export const Admin: React.FC = () => {
   const { user: currentUser } = useAuthStore();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -115,10 +126,27 @@ export const Admin: React.FC = () => {
   const currentTab = searchParams.get('tab') || 'overview';
   const currentGroup = searchParams.get('group') || 'all';
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'users' | 'audit' | 'system'>(
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'users' | 'audit' | 'system' | 'feedback'>(
     (currentTab as any) || 'overview'
   );
   const [groupFilter, setGroupFilter] = useState<string>(currentGroup);
+  const [feedback, setFeedback] = useState<FeedbackRecord[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
+
+  const fetchFeedback = useCallback(async () => {
+    setFeedbackLoading(true);
+    setFeedbackError('');
+    try {
+      const { data } = await api.get('/admin/feedback');
+      setFeedback(data?.data?.feedback || []);
+    } catch (error) {
+      console.error('[Admin] Failed to load user feedback:', error);
+      setFeedbackError('Unable to load feedback. Please try again.');
+    } finally {
+      setFeedbackLoading(false);
+    }
+  }, []);
 
   // Admin Dashboard Statistics State (Loaded from GET /api/v1/dashboard/admin)
   const [dashboardStats, setDashboardStats] = useState<any | null>(null);
@@ -142,13 +170,19 @@ export const Admin: React.FC = () => {
   useEffect(() => {
     const tabFromUrl = searchParams.get('tab');
     const groupFromUrl = searchParams.get('group');
-    if (tabFromUrl && ['overview', 'orders', 'users', 'audit', 'system'].includes(tabFromUrl)) {
+    if (tabFromUrl && ['overview', 'orders', 'users', 'audit', 'system', 'feedback'].includes(tabFromUrl)) {
       setActiveTab(tabFromUrl as any);
     }
     if (groupFromUrl) {
       setGroupFilter(groupFromUrl);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (activeTab === 'feedback') {
+      fetchFeedback();
+    }
+  }, [activeTab, fetchFeedback]);
 
   // Client Orders State (Loaded exclusively from live backend API: GET /api/v1/service-orders)
   const [orders, setOrders] = useState<ClientOrder[]>([]);
@@ -772,12 +806,14 @@ export const Admin: React.FC = () => {
             {activeTab === 'overview' && 'Admin Operations & Telemetry Overview'}
             {activeTab === 'orders' && 'Client Orders & Work Dispatch'}
             {activeTab === 'users' && 'Platform Users & Role Governance'}
+            {activeTab === 'feedback' && 'User Feedback'}
             {(activeTab === 'system' || activeTab === 'audit') && 'System Health & Engine Services'}
           </h1>
           <p className="text-xs sm:text-sm text-text-muted mt-1 max-w-2xl leading-relaxed">
             {activeTab === 'overview' && 'Platform performance, active targets, vulnerability distributions, and tenant workload metrics.'}
             {activeTab === 'orders' && 'Review incoming client orders, accept requests, request information, and dispatch to specialist teams.'}
             {activeTab === 'users' && 'Manage platform user accounts, specialist role assignments, and active account governance.'}
+            {activeTab === 'feedback' && 'Review suggestions and issue reports submitted by platform users.'}
             {(activeTab === 'system' || activeTab === 'audit') && 'Live operational telemetry, service health checks, and engine diagnostics queried from backend APIs.'}
           </p>
         </div>
@@ -850,6 +886,16 @@ export const Admin: React.FC = () => {
               className="btn-primary text-xs flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-bold shadow-lg shadow-brand-cyan/20"
             >
               <UserPlus size={15} /> Add Platform User
+            </button>
+          )}
+          {activeTab === 'feedback' && (
+            <button
+              onClick={fetchFeedback}
+              disabled={feedbackLoading}
+              className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-semibold flex items-center gap-1.5 border border-white/10 transition-colors disabled:opacity-50"
+            >
+              <RefreshCw size={13} className={feedbackLoading ? 'animate-spin' : ''} />
+              <span>Refresh Feedback</span>
             </button>
           )}
         </div>
@@ -1516,6 +1562,63 @@ export const Admin: React.FC = () => {
       {/* ========================================================================= */}
       {/* TAB 4: SYSTEM HEALTH, SERVICES & AUDIT LOGS (Admin Only) */}
       {/* ========================================================================= */}
+      {activeTab === 'feedback' && (
+        <div className="space-y-4">
+          {feedbackError && (
+            <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
+              {feedbackError}
+            </div>
+          )}
+          {feedbackLoading ? (
+            <GlassCard className="p-12 text-center text-text-muted">
+              <RefreshCw size={26} className="mx-auto mb-3 animate-spin text-brand-cyan" />
+              Loading user feedback...
+            </GlassCard>
+          ) : feedback.length === 0 && !feedbackError ? (
+            <GlassCard className="p-12 text-center text-text-muted">
+              <MessageSquare size={30} className="mx-auto mb-3 text-brand-cyan opacity-60" />
+              <p className="text-sm font-semibold text-white">No feedback has been submitted yet.</p>
+            </GlassCard>
+          ) : (
+            <div className="space-y-3">
+              {feedback.map((item) => (
+                <GlassCard key={item._id} className="p-5">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-white">
+                          {item.userName || item.userEmail || 'Platform user'}
+                        </span>
+                        <span className="rounded-full border border-brand-cyan/20 bg-brand-cyan/10 px-2 py-0.5 text-[10px] font-semibold text-brand-cyan">
+                          {item.category}
+                        </span>
+                        <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] capitalize text-text-muted">
+                          {item.userRole.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      {item.userEmail && (
+                        <p className="mt-1 text-xs text-text-muted">{item.userEmail}</p>
+                      )}
+                    </div>
+                    <time className="shrink-0 text-xs text-text-muted">
+                      {new Date(item.createdAt).toLocaleString()}
+                    </time>
+                  </div>
+                  <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">
+                    {item.message}
+                  </p>
+                  {item.page && (
+                    <p className="mt-3 border-t border-white/5 pt-3 text-xs text-text-muted">
+                      Page: <span className="font-mono text-slate-300">{item.page}</span>
+                    </p>
+                  )}
+                </GlassCard>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {(activeTab === 'system' || activeTab === 'audit') && (
         <div className="space-y-6 animate-fadeIn">
           {/* Diagnostics Header */}

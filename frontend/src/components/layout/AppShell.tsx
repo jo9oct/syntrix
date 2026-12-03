@@ -5,10 +5,11 @@ import {
   FileText, Settings, LogOut, Bell,
   ShieldCheck, ArrowRightLeft, RotateCcw, Search, Globe,
   Shield, Code, CreditCard, Menu, X, Sparkles, Network, Sliders, Trash2,
-  Users, Activity, ClipboardList, Layers, PanelLeftClose, PanelLeftOpen
+  Users, Activity, ClipboardList, Layers, PanelLeftClose, PanelLeftOpen, MessageSquare
 } from 'lucide-react';
 import { useAuthStore, type UserRole, useUserTier } from '../../store/authStore';
 import { UserProfileModal } from '../ui/UserProfileModal';
+import { FeedbackWidget } from './FeedbackWidget';
 
 interface NavItemDef {
   to: string;
@@ -439,6 +440,22 @@ export const AppShell: React.FC = () => {
                   >
                     <Activity size={18} className="shrink-0" />
                     {!sidebarCollapsed && <span className="truncate">System Health & Logs</span>}
+                  </Link>
+
+                  <Link
+                    to="/dashboard/admin?tab=feedback"
+                    onClick={() => setMobileSidebarOpen(false)}
+                    title={sidebarCollapsed ? "User Feedback" : undefined}
+                    className={`flex items-center ${
+                      sidebarCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto' : 'gap-3 px-3.5 py-2.5'
+                    } rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 ${
+                      location.search.includes('tab=feedback')
+                        ? 'bg-brand-cyan/15 text-brand-cyan border border-brand-cyan/25 shadow-sm shadow-brand-cyan/10 font-semibold'
+                        : 'text-text-muted hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <MessageSquare size={18} className="shrink-0" />
+                    {!sidebarCollapsed && <span className="truncate">User Feedback</span>}
                   </Link>
                 </div>
               </div>
@@ -1199,6 +1216,7 @@ export const AppShell: React.FC = () => {
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}
       />
+      <FeedbackWidget />
     </div>
   );
 };

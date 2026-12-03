@@ -22,6 +22,7 @@ import googleAuthRoute from "./src/routes/google-auth.route.js";
 import githubAuthRoute from "./src/routes/github-auth.route.js";
 import adminRoutes from "./src/routes/admin.routes.js";
 import dashboardRoutes from "./src/routes/dashboard.routes.js";
+import feedbackRoutes from "./src/routes/feedback.routes.js";
 import serviceOrderRoutes from "./src/routes/serviceOrder.routes.js";
 import serviceProjectRoutes from "./src/routes/serviceProject.routes.js";
 import projectTaskRoutes from "./src/routes/projectTask.routes.js";
@@ -177,6 +178,7 @@ app.use("/github", githubAuthRoute);
 
 // Dashboard routes (User Dashboard /dashboard/user and adaptive /dashboard)
 app.use("/api/v1/dashboard", dashboardRoutes);
+app.use("/api/v1/feedback", feedbackRoutes);
 
 // Service Order & Project Management routes
 app.use("/api/v1/service-orders", serviceOrderRoutes);

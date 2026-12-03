@@ -13,6 +13,7 @@ import {
 import { protect, authorize } from "../middleware/auth.js";
 import { validate } from "../middleware/validation.middleware.js";
 import { createUserSchema } from "../validators/admin.validator.js";
+import { getAllFeedback } from "../controllers/feedback.controller.js";
 
 const router = Router();
 
@@ -28,6 +29,7 @@ router
 
 // Get All Users endpoint
 router.get("/get-all-user", getAllUser);
+router.get("/feedback", getAllFeedback);
 
 // Update User (Role / Status) endpoints
 router.put("/update-user/:id", updateUser);
